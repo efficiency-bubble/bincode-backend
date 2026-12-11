@@ -8,7 +8,7 @@ namespace bbe::impl{
     static bool has_extended_data(NodeType t){
         return t == NodeType::UINT64;
     }
-    void ASTNode::deserialize(cppp::frozen_byte_view& buf){
+    void ASTNode::deserialize(cppp::frozen_byte_span& buf){
         _type = static_cast<NodeType>(cppp::read<std::uint8_t>(buf));
         prim = cppp::muleb128_r<std::uint32_t>(buf);
         nchld = nchld_of(_type);
@@ -186,9 +186,8 @@ namespace bbe::impl{
                 ret = tdb.function_of(p.functions()[prim].signature()).index();
                 break;
             case NTYPE:
-                goto error;
             case EXTERN_OR_INTRIN:
-                CPPP_ASSERT(false);
+                goto error;
         }
         return;
         error:

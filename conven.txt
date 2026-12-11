@@ -25,9 +25,17 @@ Additional DFG node types:
 Intrinsics:
 10 = add uint32
 11 = add sint32
+12 = add uint64
+13 = add sint64
+14 = add ptr uint64
+15 = add ptr sint64
 
 20 = sub uint32
 21 = sub sint32
+22 = sub uint64
+23 = sub sint64
+24 = sub ptr uint64
+25 = sub ptr sint64
 
 30 = mul uint32
 31 = mul sint32

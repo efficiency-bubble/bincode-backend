@@ -16,7 +16,7 @@ namespace bbe::impl{
             Function(func_id id,cppp::sv cn,FunctionSignature s) : Entity(id), _cname(cn), sig(std::move(s)), root(NodeType::NTYPE){}
             Function(func_id id,cppp::str&& cn,FunctionSignature s) : Entity(id), _cname(std::move(cn)), sig(std::move(s)), root(NodeType::NTYPE){}
             Function(func_id id,std::uint32_t ii,FunctionSignature s) : Entity(id), sig(std::move(s)), root(NodeType::EXTERN_OR_INTRIN,ii){}
-            void deserialize(cppp::frozen_byte_view& buf,const TypeDatabase& tdb){
+            void deserialize(cppp::frozen_byte_span& buf,const TypeDatabase& tdb){
                 sig.deserialize(buf,tdb);
                 std::size_t cns = cppp::muleb128_r<std::size_t>(buf);
                 if(cns){

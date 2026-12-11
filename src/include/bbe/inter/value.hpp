@@ -17,6 +17,9 @@ namespace bbe::inter::impl{
     struct sint32v{
         std::int32_t value;
     };
+    struct sint64v{
+        std::int64_t value;
+    };
     struct boolv{
         bool value;
     };
@@ -34,7 +37,7 @@ namespace bbe::inter::impl{
                 return new T(v);
             }
         };
-        using val_t = cppp::type_heap_variant<uint32v,uint64v,sint32v,boolv,pack,fptr,dptr>;
+        using val_t = cppp::type_heap_variant<uint32v,uint64v,sint32v,sint64v,boolv,pack,fptr,dptr>;
         val_t _value;
         public:
             Value() = default;
@@ -94,7 +97,9 @@ namespace bbe::inter::impl{
 }
 namespace bbe::inter{
     BBE_EXPORT uint32v;
+    BBE_EXPORT uint64v;
     BBE_EXPORT sint32v;
+    BBE_EXPORT sint64v;
     BBE_EXPORT boolv;
     BBE_EXPORT pack;
     BBE_EXPORT fptr;

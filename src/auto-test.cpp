@@ -1,7 +1,7 @@
 #include<cppp/stringify-enum.hpp>
-#include<cppp/object-view.hpp>
 #include<cppp/format.hpp>
 #include<cppp/string.hpp> // test names
+#include<cppp/span.hpp>
 #include<bbe/bbe.hpp>
 #include<bbe/inter/dfg.hpp>
 #include<expected>
@@ -13,7 +13,7 @@ struct TestCase{
     cppp::sv name;
     test_result_t(*fn)();
 };
-void test(const cppp::view<const TestCase> cases){
+void test(const cppp::span<const TestCase> cases){
     std::size_t pass=0uz;
     for(std::size_t i=0uz;i<cases.size();++i){
         std::println("[{}/{}] Testing {}"sv,i+1uz,cases.size(),cppp::cview(cases[i].name));
@@ -85,7 +85,7 @@ int main(){
                 printf("%02x ",(int)buf[i]);
             }
             putchar('\n');
-            cppp::frozen_byte_view reader{buf};
+            cppp::frozen_byte_span reader{buf};
             bbe::ASTNode recover{reader};
             if(!reader.empty()) return std::unexpected(u8"Data not fully consumed"s);
             if(recover != test) return std::unexpected(u8"Wrong AST deserialized"s);
@@ -116,7 +116,7 @@ int main(){
                 printf("%02x ",(int)buf[i]);
             }
             putchar('\n');
-            cppp::frozen_byte_view reader{buf};
+            cppp::frozen_byte_span reader{buf};
             bbe::ProjectEntitiesPool deser{reader};
             ASSERT_EQ(deser.functions().size(),1,"Deserialization changed function count");
             ASSERT_EQ(deser.functions()[0].ast() == fn.ast(),true,"Deserialized AST was changed");

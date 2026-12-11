@@ -78,7 +78,7 @@ namespace bbe::targets::x86::impl{
                 if(off > 128) throw std::logic_error("x86 compile: soff_to_disp8: stack offset too large");
                 return {cppp::assume_cast<std::int8_t>(-cppp::assume_cast<std::int32_t>(off))};
             }
-            template<x::width w=x::width::W32>
+            template<x::width w>
             static void rtos(cppp::bytes& b,std::byte r,x::displacement<x::width::W8> soff){
                 x::instructions::mov::rm_r::for_width<w>::encode(b,0b01_b,x::reg::BP,soff,r);
             }
@@ -103,28 +103,28 @@ namespace bbe::targets::x86::impl{
             static void stord(std::uint64_t sz,cppp::bytes& b,x::displacement<x::width::W8> soff,std::byte r){
                 switch_width(sz,[&b,soff,r]<x::width w>{stor<w>(b,soff,r);});
             }
-            template<typename T>
+            template<typename T,x::width w>
             DataValue& encode_arith(const dfg::DataNode& node){
                 DataValue& rv = new_value(node);
                 const DataValue& lhs = compile_node(*node.parents()[0uz]);
                 const DataValue& rhs = compile_node(*node.parents()[1uz]);
                 into(lhs,x::reg::A);
                 into(rhs,x::reg::C);
-                T::rm_r::template for_width<x::width::W32>::encode(f.instructions(),0b11_b,x::reg::A,x::reg::C);
-                rtos(f.instructions(),x::reg::A,soff_to_disp8(allocate_dw(rv)));
+                T::rm_r::template for_width<w>::encode(f.instructions(),0b11_b,x::reg::A,x::reg::C);
+                rtos<w>(f.instructions(),x::reg::A,soff_to_disp8(allocate_dw(rv)));
                 return rv;
             }
-            template<typename T>
+            template<typename T,x::width w>
             DataValue& encode_comparison(const dfg::DataNode& node){
                 DataValue& rv = new_value(node);
                 const DataValue& lhs = compile_node(*node.parents()[0uz]);
                 const DataValue& rhs = compile_node(*node.parents()[1uz]);
                 into(lhs,x::reg::A);
                 into(rhs,x::reg::C);
-                x::instructions::cmp::rm_r::for_width<x::width::W32>::encode(f.instructions(),0b11_b,x::reg::A,x::reg::C);
+                x::instructions::cmp::rm_r::for_width<w>::encode(f.instructions(),0b11_b,x::reg::A,x::reg::C);
                 T::encode(f.instructions(),0b11_b,x::reg::A);
-                x::instructions::movzx::from_b::for_width<x::width::W32>::encode(f.instructions(),x::reg::A,0b11_b,x::reg::A);
-                rtos(f.instructions(),x::reg::A,soff_to_disp8(allocate_dw(rv)));
+                x::instructions::movzx::from_b::for_width<w>::encode(f.instructions(),x::reg::A,0b11_b,x::reg::A);
+                rtos<w>(f.instructions(),x::reg::A,soff_to_disp8(allocate_dw(rv)));
                 return rv;
             }
             static x::displacement<x::width::W8> aoff_to_disp8(std::uint32_t off){
@@ -161,7 +161,7 @@ namespace bbe::targets::x86::impl{
                         rtosd(asize,f.instructions(),arg_reg(i),soff_to_disp8(allocate_stack(asize,arg_i_v)));
                     }
                 }
-                const DataValue& compile_node(const dfg::DataNode& dn){
+                const DataValue& compile_node(const dfg::DataNode& dn,[[maybe_unused]]bool is_return=false){
                     if(auto it=values.find(&dn);it!=values.end()) return it->second;
                     switch(dn.operation()){
                         using enum dfg::NodeType;
@@ -211,16 +211,26 @@ namespace bbe::targets::x86::impl{
                                     }
                                     
                                     x::instructions::call::near_abs::for_width<x::width::W64>::encode(f.instructions(),0x01_b /* disp8 */,x::reg::BP,soff_to_disp8(fn.stack()));
-                                    rtos(f.instructions(),x::reg::A,soff_to_disp8(allocate_dw(ret)));
+                                    rtosd(tdb[dn.return_type()].size(),f.instructions(),x::reg::A,soff_to_disp8(allocate_dw(ret)));
                                     return ret;
                                 }
                                 case 10:
                                 case 11:
-                                    return encode_arith<x::instructions::add>(dn);
+                                    return encode_arith<x::instructions::add,x::width::W32>(dn);
+                                case 12:
+                                case 13:
+                                case 14:
+                                case 15:
+                                    return encode_arith<x::instructions::add,x::width::W64>(dn);
                                 case 20:
                                 case 21:
-                                    return encode_arith<x::instructions::sub>(dn);
-                                case 30:{
+                                    return encode_arith<x::instructions::sub,x::width::W32>(dn);
+                                case 22:
+                                case 23:
+                                case 24:
+                                case 25:
+                                    return encode_arith<x::instructions::sub,x::width::W64>(dn);
+                                case 30: {
                                     DataValue& ret = new_value(dn);
                                     
                                     const DataValue& lhs = compile_node(*dn.parents()[0uz]);
@@ -228,13 +238,13 @@ namespace bbe::targets::x86::impl{
                                     into(lhs,x::reg::A);
                                     into(rhs,x::reg::C);
                                     x::instructions::imul::for_width<x::width::W32>::encode(f.instructions(),0b11_b,x::reg::A);
-                                    rtos(f.instructions(),x::reg::A,soff_to_disp8(allocate_dw(ret)));
+                                    rtos<x::width::W32>(f.instructions(),x::reg::A,soff_to_disp8(allocate_dw(ret)));
                                     return ret;
                                 }
                                 case 50:
-                                    return encode_comparison<x::instructions::set::e>(dn);
+                                    return encode_comparison<x::instructions::set::e,x::width::W32>(dn);
                                 case 51:
-                                    return encode_comparison<x::instructions::set::le>(dn);
+                                    return encode_comparison<x::instructions::set::le,x::width::W32>(dn);
                                 default:
                                     throw std::logic_error("x86 compile: unknown magic "s+std::to_string(dn.primitive()));
                             }
@@ -245,7 +255,7 @@ namespace bbe::targets::x86::impl{
                             return v;
                         }
                         case FORK: {
-                            if(tdb[dn.return_type()].size()){
+                            if(std::size_t rsize=tdb[dn.return_type()].size()){
                                 DataValue& rv = new_value(dn);
                                 x::displacement<x::width::W8> spoff = soff_to_disp8(allocate_dw(rv));
                                 const DataValue& cond = compile_node(*dn.parents()[0uz]);
@@ -256,7 +266,7 @@ namespace bbe::targets::x86::impl{
                                 {
                                     const DataValue& lhv = compile_node(*dn.parents()[1uz]);
                                     into(lhv,x::reg::A);
-                                    rtos(f.instructions(),x::reg::A,spoff);
+                                    rtosd(rsize,f.instructions(),x::reg::A,spoff);
                                 }
                                 std::size_t jeloc = f.instructions().size();
                                 auto je = x::instructions::jmp::rel::for_width<x::width::W8>::encode(f.instructions(),x::skip_immediate);
@@ -265,7 +275,7 @@ namespace bbe::targets::x86::impl{
                                 {
                                     const DataValue& rhv = compile_node(*dn.parents()[2uz]);
                                     into(rhv,x::reg::A);
-                                    rtos(f.instructions(),x::reg::A,spoff);
+                                    rtosd(rsize,f.instructions(),x::reg::A,spoff);
                                 }
                                 cppp::write<std::int8_t>(f.instructions().data()+jeloc+je.offset_of_first<x::ComponentType::IMMEDIATE>,cppp::assume_cast<std::int8_t>(f.instructions().size()-jeloc-je.total_size));
                                 return rv;
@@ -321,7 +331,7 @@ namespace bbe::targets::x86::impl{
         enter += x::instructions::sub::rm_imm::for_width<x::width::W64>::encode(b,0b11_b,x::reg::SP,x::skip_immediate).offset_of_first<x::ComponentType::IMMEDIATE>;
         compiler.load_args(f.signature().parameters());
         if(const targets::dfg::DataNode* se=f.dfg().root().side_effects()){
-            compiler.compile_node(*se);
+            compiler.compile_node(*se,true);
         }
         const DataValue& retv{compiler.compile_node(f.dfg().root().value())};
         if(retv.is_pack()){

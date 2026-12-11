@@ -11,8 +11,18 @@ namespace bbe::inter::impl{
                 return uint32v(argv[0uz].get<uint32v>().value+argv[1uz].get<uint32v>().value);
             case 11: // add32s
                 return sint32v(argv[0uz].get<sint32v>().value+argv[1uz].get<sint32v>().value);
+            case 12: // add64
+                return uint64v(argv[0uz].get<uint64v>().value+argv[1uz].get<uint64v>().value);
+            case 13: // add64s
+                return sint64v(argv[0uz].get<sint64v>().value+argv[1uz].get<sint64v>().value);
             case 20: // sub32
                 return uint32v(argv[0uz].get<uint32v>().value-argv[1uz].get<uint32v>().value);
+            case 21: // sub32s
+                return sint32v(argv[0uz].get<sint32v>().value-argv[1uz].get<sint32v>().value);
+            case 22: // sub64
+                return uint64v(argv[0uz].get<uint64v>().value-argv[1uz].get<uint64v>().value);
+            case 23: // sub64s
+                return sint64v(argv[0uz].get<sint64v>().value-argv[1uz].get<sint64v>().value);
             case 30: // mul32
                 return uint32v(argv[0uz].get<uint32v>().value*argv[1uz].get<uint32v>().value);
             case 50: // eq32

@@ -1,10 +1,10 @@
 #pragma once
 #include"../targets/dfg.hpp"
-#include<cppp/object-view.hpp>
 #include"entity_pool.hpp"
+#include"value.hpp"
+#include<cppp/span.hpp>
 #include<unordered_map>
 #include<vector>
-#include"value.hpp"
 namespace bbe::inter::dfg::impl{
     using namespace bbe::impl;
     class CompiledFunctionPool : public inter::impl::CompiledFunctionPool<targets::dfg::DataFlowGraph>{

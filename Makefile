@@ -7,7 +7,7 @@ HEADERS := $(wildcard src/include/$(LIBNAME)/*.hpp) $(wildcard src/include/$(LIB
 SOURCES := $(wildcard src/implementation/*.cpp) $(wildcard src/implementation/*/*.cpp)
 OBJECTS := $(patsubst src/implementation/%.cpp,obj/%.o,$(SOURCES))
 DEBUG_OBJECTS := $(patsubst src/implementation/%.cpp,obj/%_debug.o,$(SOURCES))
-all: lib/$(LIBNAME).a lib/$(LIBNAME)_debug.a bin/bcc
+all: lib/$(LIBNAME).a lib/$(LIBNAME)_debug.a bin/bcc bin/bcc_debug
 	
 bin/%: src/%.cpp lib/$(LIBNAME).a $(HEADERS)
 	g++ $< lib/$(LIBNAME).a -o $@ $(RELEASEOPT) $(FINALOPT)

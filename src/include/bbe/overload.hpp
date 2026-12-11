@@ -42,7 +42,7 @@ namespace bbe::impl{
                     cppp::muleb128_w(dst,f->index());
                 }
             }
-            void deserialize(cppp::frozen_byte_view& buf,const EntityPool<Function>& fd){
+            void deserialize(cppp::frozen_byte_span& buf,const EntityPool<Function>& fd){
                 std::size_t nfns = cppp::muleb128_r<std::size_t>(buf);
                 while(nfns--){
                     fns.emplace_back(fd[cppp::muleb128_r<func_id>(buf)]);

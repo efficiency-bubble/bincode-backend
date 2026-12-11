@@ -15,13 +15,13 @@ namespace bbe::impl{
             id_type size() const{
                 return obj.size();
             }
-            EntityPool(id_type from,cppp::frozen_byte_view& buf){
+            EntityPool(id_type from,cppp::frozen_byte_span& buf){
                 id_type n = from + cppp::muleb128_r<id_type>(buf);
                 for(id_type i=0;i<n;++i){
                     obj.emplace(uninitialize);
                 }
             }
-            EntityPool(cppp::frozen_byte_view& buf) : EntityPool(static_cast<id_type>(0),buf){}
+            EntityPool(cppp::frozen_byte_span& buf) : EntityPool(static_cast<id_type>(0),buf){}
             void serialize(cppp::bytes& dst) const{
                 cppp::muleb128_w(dst,size());
                 for(const auto& ent : *this){

@@ -6,10 +6,10 @@
 #include"idfwd.hpp"
 #include"gcfwd.hpp"
 #include"type.hpp"
-#include<cppp/object-view.hpp>
 #include<cppp/bytearray.hpp>
 #include<cppp/assert.hpp>
 #include<cppp/memory.hpp>
+#include<cppp/span.hpp>
 #include<cppp/int.hpp>
 #include<unordered_map>
 #include<algorithm>
@@ -184,12 +184,12 @@ namespace bbe::impl{
                 #endif
                 std::for_each_n(std::execution::unseq,m(),nchld,[](ASTNode& nd)static{nd.initialize();});
             }
-            ASTNode(cppp::frozen_byte_view& buf) : ASTNode(uninitialize){
+            ASTNode(cppp::frozen_byte_span& buf) : ASTNode(uninitialize){
                 deserialize(buf);
             }
             ASTNode(const ASTNode&) = delete;
             ASTNode(ASTNode&&) noexcept = default;
-            void deserialize(cppp::frozen_byte_view&);
+            void deserialize(cppp::frozen_byte_span&);
             void serialize(cppp::bytes&) const;
             void initialize(NodeType type,std::uint32_t p){
                 nchld = 0;

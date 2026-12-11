@@ -78,7 +78,7 @@ namespace bbe::impl{
                 emplace(hashcode++,cppp::in_place_etor<TypeCategory::DTYPE>,8_u64,8_u64);
                 emplace(hashcode++,cppp::in_place_etor<TypeCategory::DTYPE>,1_u64,1_u64);
             }
-            TypeDatabase(cppp::frozen_byte_view& buf) : infos(T_INTRINSIC_END,buf){
+            TypeDatabase(cppp::frozen_byte_span& buf) : infos(T_INTRINSIC_END,buf){
                 infos[T_VOID].initialize(hashcode++,cppp::in_place_etor<TypeCategory::DTYPE>,0_u64,0_u64);
                 infos[T_UINT32].initialize(hashcode++,cppp::in_place_etor<TypeCategory::DTYPE>,4_u64,4_u64);
                 infos[T_INT32].initialize(hashcode++,cppp::in_place_etor<TypeCategory::DTYPE>,4_u64,4_u64);
@@ -112,12 +112,12 @@ namespace bbe::impl{
                 return infos[i];
             }
     };
-    inline TypePack::TypePack(cppp::frozen_byte_view& buf,const TypeDatabase& tdb) : arr(cppp::muleb128_r<std::uint64_t>(buf)){
+    inline TypePack::TypePack(cppp::frozen_byte_span& buf,const TypeDatabase& tdb) : arr(cppp::muleb128_r<std::uint64_t>(buf)){
         for(TraceableReference<TypeInfo>& p : arr){
             p.set(tdb[cppp::muleb128_r<type_id>(buf)]);
         }
     }
-    inline void FunctionSignature::deserialize(cppp::frozen_byte_view& buf,const TypeDatabase& tdb){
+    inline void FunctionSignature::deserialize(cppp::frozen_byte_span& buf,const TypeDatabase& tdb){
         ret.set(tdb[cppp::muleb128_r<type_id>(buf)]);
         new(&par) TypePack(buf,tdb);
     }
@@ -138,7 +138,7 @@ namespace bbe::impl{
             default:;
         }
     }
-    inline void TypeInfo::deserialize(cppp::frozen_byte_view& buf,TypeDatabase& tdb){
+    inline void TypeInfo::deserialize(cppp::frozen_byte_span& buf,TypeDatabase& tdb){
         _size = cppp::muleb128_r<std::uint64_t>(buf);
         align = cppp::muleb128_r<std::uint64_t>(buf);
         switch(static_cast<TypeCategory>(cppp::read<std::uint8_t>(buf))){

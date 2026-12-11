@@ -20,7 +20,7 @@ cppp::str cstreamtou8(const char* s){
     std::exit(-1);
 }
 [[noreturn]] void usage(int status){
-    std::cerr << "Usage: bcc <infile> -o <outfile>"sv << '\n';
+    std::cerr << "Usage: bcc <infile> <outfile>"sv << '\n';
     std::exit(status);
 }
 class Argv{
@@ -64,9 +64,11 @@ int main(int,char* argv[]){
         error(u8"couldn't read input file"sv);
     }
     bbe::formats::elf::Elf elf;
-    bbe::ProjectEntitiesPool pep{cppp::rtl<cppp::frozen_byte_view>(indata)};
+    bbe::ProjectEntitiesPool pep{cppp::rtl<cppp::frozen_byte_span>(indata)};
+    bbe::ErrorDatabase edb;
+    pep.recalculate_types(edb);
     elf.add_text(pep);
-    cppp::BinaryFile outfile{args[2uz],std::ios_base::out|std::ios_base::trunc};
+    cppp::BinaryFile outfile{args[1uz],std::ios_base::out|std::ios_base::trunc};
     outfile.write(elf.encode());
     return 0;
 }

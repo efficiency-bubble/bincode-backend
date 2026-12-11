@@ -61,7 +61,7 @@ namespace bbe::impl{
                 data = std::move(t);
             }
             inline void serialize(cppp::bytes& dst) const;
-            inline void deserialize(cppp::frozen_byte_view& buf,TypeDatabase&);
+            inline void deserialize(cppp::frozen_byte_span& buf,TypeDatabase&);
             std::uint64_t size() const{
                 return _size;
             }
@@ -101,12 +101,12 @@ namespace bbe::impl{
     };
     class TypePack{
         cppp::fixed_array<TraceableReference<TypeInfo>> arr;
-        using view_t = cppp::view<const TypeInfo*>;
+        using view_t = cppp::span<const TypeInfo*>;
         friend EntitySweeper;
         public:
             TypePack(TypePackBuilder&& a) : arr(std::move(a.mem)){}
             TypePack(std::initializer_list<TraceableReference<TypeInfo>> ilis) : arr(ilis){}
-            inline TypePack(cppp::frozen_byte_view&,const TypeDatabase&);
+            inline TypePack(cppp::frozen_byte_span&,const TypeDatabase&);
             type_hash hash() const{
                 if(arr.empty()) return {std::numeric_limits<std::uint64_t>::max()};
                 type_hash h = arr[0uz]->hash();
@@ -181,7 +181,7 @@ namespace bbe::impl{
         public:
             FunctionSignature(uninitialize_t){}
             FunctionSignature(const TypeInfo& r,TypePack&& p) : ret(r), par(std::move(p)){}
-            FunctionSignature(cppp::frozen_byte_view& buf,const TypeDatabase& tdb) : FunctionSignature(uninitialize){
+            FunctionSignature(cppp::frozen_byte_span& buf,const TypeDatabase& tdb) : FunctionSignature(uninitialize){
                 deserialize(buf,tdb);
             }
             FunctionSignature(const FunctionSignature& other) : ret(other.ret), par(other.par){}
@@ -196,7 +196,7 @@ namespace bbe::impl{
                 par = std::move(other.par);
                 return *this;
             }
-            inline void deserialize(cppp::frozen_byte_view&,const TypeDatabase&);
+            inline void deserialize(cppp::frozen_byte_span&,const TypeDatabase&);
             void serialize(cppp::bytes& dst) const{
                 cppp::muleb128_w(dst,ret->index());
                 par.serialize(dst);

@@ -3,18 +3,19 @@
 #include"overload.hpp"
 #include"type-database.hpp"
 namespace bbe::impl{
+    class ErrorDatabase;
     class ProjectEntitiesPool{
         TypeDatabase td;
         EntityPool<Function> fd;
         EntityPool<OverloadSet> od;
-        static EntityPool<Function> _deser_f(cppp::frozen_byte_view& b,const TypeDatabase& td){
+        static EntityPool<Function> _deser_f(cppp::frozen_byte_span& b,const TypeDatabase& td){
             EntityPool<Function> fd{b};
             for(func_id i=0;i<fd.size();++i){
                 fd[i].deserialize(b,td);
             }
             return fd;
         }
-        static EntityPool<OverloadSet> _deser_o(cppp::frozen_byte_view& b,const EntityPool<Function>& fd){
+        static EntityPool<OverloadSet> _deser_o(cppp::frozen_byte_span& b,const EntityPool<Function>& fd){
             EntityPool<OverloadSet> od{b};
             for(func_id i=0;i<od.size();++i){
                 od[i].deserialize(b,fd);
@@ -23,7 +24,7 @@ namespace bbe::impl{
         }
         public:
             ProjectEntitiesPool() = default;
-            ProjectEntitiesPool(cppp::frozen_byte_view& b) : td(b), fd(_deser_f(b,td)), od(_deser_o(b,fd)){}
+            ProjectEntitiesPool(cppp::frozen_byte_span& b) : td(b), fd(_deser_f(b,td)), od(_deser_o(b,fd)){}
             EntitySweeper begin_gc(){
                 return {td.sweep(),fd.sweep(),od.sweep()};
             }
@@ -34,6 +35,11 @@ namespace bbe::impl{
                 td.serialize(dst);
                 fd.serialize(dst);
                 od.serialize(dst);
+            }
+            void recalculate_types(ErrorDatabase& edb){
+                for(auto& fn : functions()){
+                    fn.recalculate_types(*this,edb);
+                }
             }
             const TypeDatabase& types() const{
                 return td;
